@@ -171,7 +171,6 @@ async function handleGameStateMessage(gameState) {
         document.getElementById('gameplay').style.display = 'flex';
         thisGameStateId = gameState.id
         initializeEventLog(gameState.players)
-        initializeCanvas();
         initializeAudioManager();
 
         if(thisPlayer.role){
@@ -184,7 +183,7 @@ async function handleGameStateMessage(gameState) {
 
         window.onresize = _ => {
             drawMap(gameState.gameMap)
-            resizeCanvasToDisplaySize(document.getElementById("can"), document.getElementById("gridParent"))
+            handleCanvasResize();
             if (thisPlayer.team != PlayerTeams.Spectator) {
                 var playerSpace = document.getElementById(`hex-${thisPlayer.col}-${thisPlayer.row}`)
                 playerSpace.setAttribute('tooltip-text', 'You')
@@ -200,6 +199,8 @@ async function handleGameStateMessage(gameState) {
         autoTurnEnd = gameState.gameMap.gameConfig.modifiers.autoTurnEnd;
     }
     drawMap(gameState.gameMap)
+    initializeCanvas();
+
 
     document.querySelectorAll('.player').forEach(x => x.classList.remove('player'))
     document.querySelectorAll('.player-human').forEach(x => x.classList.remove('player-human'))

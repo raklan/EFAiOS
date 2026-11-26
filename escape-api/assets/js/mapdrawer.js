@@ -219,19 +219,29 @@ function startPointer(event){
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (pointers.size >= 2) return;
 
+    const svg = document.getElementById('polycontainer');
+
     pointers.set(event.pointerId, {
         x: event.clientX, y: event.clientY,
         startX: event.clientX, startY: event.clientY,
         captured: false,
     });
 
-    // A second finger is unambiguously a pinch, so capture both right away
-    if (pointers.size === 2) {
-        for (const [id, p] of pointers) {
-            if (!p.captured) { svg.setPointerCapture(id); p.captured = true; }
-        }
+    if ((typeof isPainting !== 'undefined') && isPainting && pointers.size === 1) {
+        svg.setPointerCapture(event.pointerId);
+        pointers.get(event.pointerId).captured = true;
+        beginStroke(event.clientX, event.clientY);
     }
-    startGesture();
+    if (pointers.size === 2) {
+        // A second finger is unambiguously a pinch, so capture both right away
+        cancelStroke();
+        if (pointers.size === 2) {
+            for (const [id, p] of pointers) {
+                if (!p.captured) { svg.setPointerCapture(id); p.captured = true; }
+            }
+        }
+        startGesture();
+    }
 }
 
 function handlePointerMove(event){
@@ -240,6 +250,11 @@ function handlePointerMove(event){
     if (!p) return;
     p.x = event.clientX;
     p.y = event.clientY;
+
+    if ((typeof currentStroke !== 'undefined') && currentStroke && pointers.size === 1) {
+        extendStroke(event.clientX, event.clientY);
+        return;
+    }
 
     // Single pointer: wait until it has moved far enough to be a drag
     if (!p.captured) {
@@ -272,6 +287,9 @@ function handlePointerMove(event){
 function endPointer(event){
     if (!pointers.has(event.pointerId)) return;
     pointers.delete(event.pointerId);
+    if(typeof endStroke === "function"){
+        endStroke();    
+    }
     startGesture();   // if one finger remains, it continues as a pan without a jump
 }
 // #endregion
@@ -283,6 +301,9 @@ function clampViewBox(vb) {
 
     vb.x = maxX < svgBounds.x ? svgBounds.x : Math.min(Math.max(vb.x, svgBounds.x), maxX);
     vb.y = maxY < svgBounds.y ? svgBounds.y : Math.min(Math.max(vb.y, svgBounds.y), maxY);
+    if(typeof scheduleRedraw === "function"){
+        scheduleRedraw();
+    }
 }
 
 function gestureCenter() {
