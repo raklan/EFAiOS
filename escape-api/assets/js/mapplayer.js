@@ -46,6 +46,7 @@ function drawMap(map) {
 }
 
 function hexClick(event) {
+    console.log('hex click');
     if (gameHasEnded) {
         showNotification('The Game has ended', 'Error')
         return

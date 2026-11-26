@@ -1,8 +1,13 @@
 //Heavily inspired by https://github.com/gojko/hexgridwidget, but altered to not require JQuery and to support my use case better
 
 var MAP = null;
-var cssClass = 'hexfield';//If you change this, change it in hexClick() too
-var tooltipid = ''
+var cssClass = 'hexfield'; //If you change this, change it in hexClick() too
+var tooltipid = '';
+let svgBounds = null;
+const pointers = new Map();
+let anchor = null;            // SVG point that should stay under the gesture center
+let startDist = 0, startW = 0, startH = 0;
+const DRAG_THRESHOLD = 8;   // px of movement before a single pointer counts as a drag
 
 const SpaceTypes = {
     Wall: 0,
@@ -37,13 +42,27 @@ function createGrid(rows, columns, container, withText = true) {
         return Math.round(dx + center.x) + ',' + Math.round(dy + center.y);
     };
 
-    var height = Math.sqrt(3) / 2 * radius;
     svgParent = createSVG('svg');
     svgParent.setAttribute('tabindex', 1);
-    svgParent.setAttribute('id', 'polycontainer')
+    svgParent.setAttribute('id', 'polycontainer');
+
+    svgParent.addEventListener('wheel', (event) => handleScroll(event));
+    svgParent.addEventListener('pointerdown', (event) => startPointer(event));
+    svgParent.addEventListener('pointermove', (event) => handlePointerMove(event));
+    svgParent.addEventListener('pointerup', (event) => endPointer(event));
+    svgParent.addEventListener('pointercancel', (event) => endPointer(event));
+    
+    var height = Math.sqrt(3) / 2 * radius;
+    svgWidth = (1.5 * columns + 0.5) * radius;
+    svgHeight = (2 * rows + 1) * height;
+
+    svgParent.style.width = `${svgWidth}px`;
+    svgParent.style.height = `${svgHeight}px`;
+    svgParent.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+    const initial = svgParent.viewBox.baseVal;
+    svgBounds = { x: initial.x, y: initial.y, width: initial.width, height: initial.height };
+
     grid.appendChild(svgParent);
-    svgParent.style.width = `${(1.5 * columns + 0.5) * radius}px`;
-    svgParent.style.height = `${(2 * rows + 1) * height}px`;
 
     for (row = 0; row < rows; row++) {
         for (column = 0; column < columns; column++) {
@@ -161,3 +180,138 @@ function hideSpaceTooltip(event){
     let tooltip = document.getElementById(tooltipid)
     tooltip.style.display = 'none'
 }
+
+// #region Zoom/Pan
+let isPanning = false;
+let startClientX, startClientY, startVbX, startVbY, pixelsPerUnit;
+
+function handleScroll(event){
+    event.preventDefault();
+
+    const svg = document.getElementById('polycontainer');
+    const vb = svg.viewBox.baseVal;
+
+    const zoomSpeed = 0.001;
+    const minWidth = svgBounds.width * 0.02;   // max zoom-in: 2% of full width, adjust to taste
+
+    // Clamp the new width to [minWidth, svgBounds.width], then derive the height
+    // from the same ratio so the aspect ratio never drifts
+    let scale = Math.exp(event.deltaY * zoomSpeed);
+    let newWidth = Math.min(Math.max(vb.width * scale, minWidth), svgBounds.width);
+    scale = newWidth / vb.width;
+    const newHeight = vb.height * scale;
+
+    // Mouse position in SVG coordinates (before zoom)
+    const pt = new DOMPoint(event.clientX, event.clientY)
+        .matrixTransform(svg.getScreenCTM().inverse());
+    const fx = (pt.x - vb.x) / vb.width;
+    const fy = (pt.y - vb.y) / vb.height;
+
+    vb.x = pt.x - fx * newWidth;
+    vb.y = pt.y - fy * newHeight;
+    vb.width = newWidth;
+    vb.height = newHeight;
+
+    clampViewBox(vb);
+}
+
+function startPointer(event){
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (pointers.size >= 2) return;
+
+    pointers.set(event.pointerId, {
+        x: event.clientX, y: event.clientY,
+        startX: event.clientX, startY: event.clientY,
+        captured: false,
+    });
+
+    // A second finger is unambiguously a pinch, so capture both right away
+    if (pointers.size === 2) {
+        for (const [id, p] of pointers) {
+            if (!p.captured) { svg.setPointerCapture(id); p.captured = true; }
+        }
+    }
+    startGesture();
+}
+
+function handlePointerMove(event){
+    const p = pointers.get(event.pointerId);
+    const svg = document.getElementById('polycontainer');
+    if (!p) return;
+    p.x = event.clientX;
+    p.y = event.clientY;
+
+    // Single pointer: wait until it has moved far enough to be a drag
+    if (!p.captured) {
+        if (Math.hypot(p.x - p.startX, p.y - p.startY) < DRAG_THRESHOLD) return;
+        svg.setPointerCapture(event.pointerId);
+        p.captured = true;
+        startGesture();   // re-anchor here so the view doesn't jump when the drag begins
+    }
+
+    const vb = svg.viewBox.baseVal;
+
+    if (pointers.size === 2 && startDist > 0) {
+        const [a, b] = [...pointers.values()];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist > 0) {
+            const minWidth = svgBounds.width * 0.02;
+            const newWidth = Math.min(Math.max(startW * startDist / dist, minWidth), svgBounds.width);
+            vb.width = newWidth;
+            vb.height = startH * (newWidth / startW);
+        }
+    }
+
+    const c = gestureCenter();
+    const pt = toSvgPoint(c.x, c.y);
+    vb.x += anchor.x - pt.x;
+    vb.y += anchor.y - pt.y;
+    clampViewBox(vb);
+}
+
+function endPointer(event){
+    if (!pointers.has(event.pointerId)) return;
+    pointers.delete(event.pointerId);
+    startGesture();   // if one finger remains, it continues as a pan without a jump
+}
+// #endregion
+
+// #region Helpers
+function clampViewBox(vb) {
+    const maxX = svgBounds.x + svgBounds.width - vb.width;
+    const maxY = svgBounds.y + svgBounds.height - vb.height;
+
+    vb.x = maxX < svgBounds.x ? svgBounds.x : Math.min(Math.max(vb.x, svgBounds.x), maxX);
+    vb.y = maxY < svgBounds.y ? svgBounds.y : Math.min(Math.max(vb.y, svgBounds.y), maxY);
+}
+
+function gestureCenter() {
+    const pts = [...pointers.values()];
+    return {
+        x: pts.reduce((s, p) => s + p.x, 0) / pts.length,
+        y: pts.reduce((s, p) => s + p.y, 0) / pts.length,
+    };
+}
+
+function toSvgPoint(x, y) {
+    const svg = document.getElementById('polycontainer');
+    return new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse());
+}
+
+// Call whenever the set of pointers changes, so the gesture re-anchors
+function startGesture() {
+    if (pointers.size === 0) { anchor = null; return; }
+    const svg = document.getElementById('polycontainer');
+
+    const vb = svg.viewBox.baseVal;
+    const c = gestureCenter();
+    anchor = toSvgPoint(c.x, c.y);
+    startW = vb.width;
+    startH = vb.height;
+
+    const pts = [...pointers.values()];
+    startDist = pts.length === 2
+        ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)
+        : 0;
+}
+// #endregion

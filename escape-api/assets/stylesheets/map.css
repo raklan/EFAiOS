@@ -114,3 +114,11 @@
     border: 1px solid var(--tooltip-color);
     color: var(--tooltip-color)
 }
+
+#polycontainer { 
+    touch-action: none; 
+}
+
+#polycontainer:active { 
+    cursor: grabbing; 
+}
