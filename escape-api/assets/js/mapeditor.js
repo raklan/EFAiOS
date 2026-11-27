@@ -78,7 +78,7 @@ function rebuildGrid() {
     var
         columns = parseInt(document.getElementById('columns').value),
         rows = parseInt(document.getElementById('rows').value);
-    clearGrid();
+    clearGrid(true);
     createGrid(rows, columns, document.getElementById("gridParent"));
 };
 
