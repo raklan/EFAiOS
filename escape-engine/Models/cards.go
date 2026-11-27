@@ -283,6 +283,7 @@ func (c Spotlight) Play(gameState *GameState, details CardPlayDetails) string {
 		for i, player := range gameState.Players {
 			playerSpace := GetMapKey(player.Row, player.Col)
 			if spaceKey == playerSpace {
+				go Recap.IncrementStat(gameState.Id, player.Id, Recap.Stat_TimesTargeted)
 				if gameState.Players[i].SubtractStatusEffect(StatusEffect_Invisible) {
 					continue
 				}
@@ -296,6 +297,7 @@ func (c Spotlight) Play(gameState *GameState, details CardPlayDetails) string {
 		playerSpace := GetMapKey(player.Row, player.Col)
 		spaceKey := GetMapKey(details.TargetRow, details.TargetCol)
 		if spaceKey == playerSpace {
+			go Recap.IncrementStat(gameState.Id, player.Id, Recap.Stat_TimesTargeted)
 			if gameState.Players[i].SubtractStatusEffect(StatusEffect_Invisible) {
 				continue
 			}
@@ -395,6 +397,8 @@ func (c Sensor) Play(gameState *GameState, details CardPlayDetails) string {
 	indexOfTargetedPlayer := slices.IndexFunc(gameState.Players, func(p Player) bool { return p.Id == details.TargetPlayer })
 	targetedPlayer := gameState.Players[indexOfTargetedPlayer]
 
+	go Recap.IncrementStat(gameState.Id, targetedPlayer.Id, Recap.Stat_TimesTargeted)
+
 	if gameState.Players[indexOfTargetedPlayer].SubtractStatusEffect(StatusEffect_Invisible) {
 		go Recap.AddDataToRecap(gameState.Id, activePlayer.Id, gameState.Turn, fmt.Sprintf("Played %s on Player '%s', but they were Invisible", c.Name, targetedPlayer.Name))
 		return fmt.Sprintf("Player '%s' used a Sensor on Player '%s' but Player '%s' is Invisible!", activePlayer.Name, targetedPlayer.Name, targetedPlayer.Name)
@@ -454,6 +458,7 @@ func (s Scanner) Play(gameState *GameState, details CardPlayDetails) string {
 	indexOfTargetedPlayer := slices.IndexFunc(gameState.Players, func(p Player) bool { return p.Id == details.TargetPlayer })
 	targetedPlayer := gameState.Players[indexOfTargetedPlayer]
 
+	go Recap.IncrementStat(gameState.Id, targetedPlayer.Id, Recap.Stat_TimesTargeted)
 	go Recap.AddDataToRecap(gameState.Id, activePlayer.Id, gameState.Turn, fmt.Sprintf("Played %s on Player '%s', revealing they were a %s %s", s.Name, targetedPlayer.Name, targetedPlayer.Role, targetedPlayer.Team))
 
 	return fmt.Sprintf("Player '%s' used a Scanner on Player '%s'! Player '%s' is a %s %s!", activePlayer.Name, targetedPlayer.Name, targetedPlayer.Name, targetedPlayer.Role, targetedPlayer.Team)

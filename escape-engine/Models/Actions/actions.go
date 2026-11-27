@@ -160,6 +160,7 @@ func DrawCard(gameState *Models.GameState, playerId string) (Models.CardEvent, e
 		if drawnCard.GetType() == Models.Card_White {
 			if actingPlayer.Team == Models.PlayerTeam_Human && drawnCard.GetName() != "White Card" { //May need tweaking. Currently discards item cards picked up by Aliens
 				actingPlayer.Hand = append(actingPlayer.Hand, drawnCard)
+				go Recap.IncrementStat(gameState.Id, actingPlayer.Id, Recap.Stat_ItemsGained)
 			} else {
 				gameState.DiscardPile = append(gameState.DiscardPile, drawnCard)
 			}
@@ -173,6 +174,14 @@ func DrawCard(gameState *Models.GameState, playerId string) (Models.CardEvent, e
 		}
 
 		go Recap.AddDataToRecap(gameState.Id, playerId, gameState.Turn, fmt.Sprintf("Drew %s", drawnCard.GetName()))
+		switch drawnCard.GetType() {
+		case Models.Card_Red:
+			go Recap.IncrementStat(gameState.Id, actingPlayer.Id, Recap.Stat_RedCardsDrawn)
+		case Models.Card_Green:
+			go Recap.IncrementStat(gameState.Id, actingPlayer.Id, Recap.Stat_GreenCardsDrawn)
+		case Models.Card_White:
+			go Recap.IncrementStat(gameState.Id, actingPlayer.Id, Recap.Stat_WhiteCardsDrawn)
+		}
 	}
 
 	return event, nil
@@ -384,6 +393,14 @@ func (endTurn EndTurn) Execute(gameState *Models.GameState, playerId string) (*M
 
 	}
 
+	// Stat incrementing
+	go Recap.IncrementStat(gameState.Id, actingPlayer.Id, Recap.Stat_TurnsAlive)
+	if actingPlayer.Team == Models.PlayerTeam_Human {
+		go Recap.IncrementStat(gameState.Id, actingPlayer.Id, Recap.Stat_TurnsAsHuman)
+	} else if actingPlayer.Team == Models.PlayerTeam_Alien {
+		go Recap.IncrementStat(gameState.Id, actingPlayer.Id, Recap.Stat_TurnsAsAnAlien)
+	}
+
 	return gameEvent, nil
 }
 
@@ -412,6 +429,8 @@ func (play PlayCard) Execute(gameState *Models.GameState, playerId string) (Mode
 	if !cardCopy.GetDestroyOnUse() {
 		gameState.DiscardPile = append(gameState.DiscardPile, cardCopy)
 	}
+
+	go Recap.IncrementStat(gameState.Id, actingPlayer.Id, Recap.Stat_ItemsUsed)
 
 	return Models.GameEvent{
 		Description: cardMessage,

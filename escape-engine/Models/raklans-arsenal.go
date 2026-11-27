@@ -37,6 +37,8 @@ func (c UnstableTeleporter) Play(gameState *GameState, details CardPlayDetails) 
 	player1.Col, player1.Row = player2.Col, player2.Row
 	player2.Col, player2.Row = newCol, newRow
 
+	go Recap.IncrementStat(gameState.Id, player1.Id, Recap.Stat_TimesTargeted)
+	go Recap.IncrementStat(gameState.Id, player2.Id, Recap.Stat_TimesTargeted)
 	go Recap.AddDataToRecap(gameState.Id, activePlayer.Id, gameState.Turn, fmt.Sprintf("Played %s, switching Players '%s' and '%s'", c.Name, player1.Name, player2.Name))
 	go Recap.AddDataToRecap(gameState.Id, player1.Id, gameState.Turn, fmt.Sprintf("Targeted by %s, swapped positions with Player '%s' ending up in Sector [%s-%d]", c.Name, player2.Name, player1.Col, player1.Row))
 	go Recap.AddDataToRecap(gameState.Id, player2.Id, gameState.Turn, fmt.Sprintf("Targeted by %s, swapped positions with Player '%s' ending up in Sector [%s-%d]", c.Name, player1.Name, player2.Col, player2.Row))

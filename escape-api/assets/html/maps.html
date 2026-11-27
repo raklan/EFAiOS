@@ -141,7 +141,7 @@
         }
 
         MAP = LOADED_MAPS[mapId];
-        clearGrid();
+        clearGrid(removeOldViewBox = true);
         createGrid(MAP.rows, MAP.cols, gridParent, false);
         drawMapOnPage();
         loadingMessage.style.display = 'none';

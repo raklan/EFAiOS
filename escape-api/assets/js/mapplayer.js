@@ -1,5 +1,3 @@
-//Heavily inspired by https://github.com/gojko/hexgridwidget, but altered to not require JQuery
-
 var selectedSpace = null;
 
 var selectedSpace2 = {
@@ -46,7 +44,6 @@ function drawMap(map) {
 }
 
 function hexClick(event) {
-    console.log('hex click');
     if (gameHasEnded) {
         showNotification('The Game has ended', 'Error')
         return

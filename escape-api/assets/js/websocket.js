@@ -172,6 +172,7 @@ async function handleGameStateMessage(gameState) {
         thisGameStateId = gameState.id
         initializeEventLog(gameState.players)
         initializeAudioManager();
+        clearGrid(true); //Have to remove the viewbox settings from the lobby preview, since it's the same page
 
         if(thisPlayer.role){
             await fetch(`/api/role?name=${thisPlayer.role}`).then(resp => resp.json()).then(apiObj => {

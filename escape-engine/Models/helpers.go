@@ -73,6 +73,7 @@ func AttackSpace(row int, col string, gameState *GameState) (*GameEvent, error) 
 	}
 
 	go Recap.AddDataToRecap(gameState.Id, actingPlayer.Id, gameState.Turn, fmt.Sprintf("Attacked [%s-%d]", col, row))
+	go Recap.IncrementStat(gameState.Id, actingPlayer.Id, Recap.Stat_TimesAttacking)
 
 	for index, targetPlayer := range gameState.Players {
 		if targetPlayer.Id == actingPlayer.Id { //Don't kill the player doing the attacking
@@ -81,6 +82,8 @@ func AttackSpace(row int, col string, gameState *GameState) (*GameEvent, error) 
 		if targetPlayer.Row != row || targetPlayer.Col != col {
 			continue
 		}
+
+		go Recap.IncrementStat(gameState.Id, actingPlayer.Id, Recap.Stat_TimesAttacked)
 
 		//Check if the player has any status effects that will save them, apply in order of priority
 		defenseEffects := []string{

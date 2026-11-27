@@ -4,6 +4,7 @@ var MAP = null;
 var cssClass = 'hexfield'; //If you change this, change it in hexClick() too
 var tooltipid = '';
 let svgBounds = null;
+let lastViewboxSettings = null;
 const pointers = new Map();
 let anchor = null;            // SVG point that should stay under the gesture center
 let startDist = 0, startW = 0, startH = 0;
@@ -58,9 +59,14 @@ function createGrid(rows, columns, container, withText = true) {
 
     svgParent.style.width = `${svgWidth}px`;
     svgParent.style.height = `${svgHeight}px`;
-    svgParent.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
-    const initial = svgParent.viewBox.baseVal;
-    svgBounds = { x: initial.x, y: initial.y, width: initial.width, height: initial.height };
+
+    if(svgBounds !== null && lastViewboxSettings !== null){
+        svgParent.setAttribute('viewBox', `${lastViewboxSettings.x} ${lastViewboxSettings.y} ${lastViewboxSettings.width} ${lastViewboxSettings.height}`)
+    }else{        
+        svgParent.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+        const initial = svgParent.viewBox.baseVal;
+        svgBounds = { x: initial.x, y: initial.y, width: initial.width, height: initial.height };
+    }
 
     grid.appendChild(svgParent);
 
@@ -101,9 +107,12 @@ function createGrid(rows, columns, container, withText = true) {
     }
 }
 
-function clearGrid() {
+function clearGrid(removeOldViewBox = false) {
     var polycontainer = document.getElementById("polycontainer")
     polycontainer?.remove();
+    if(removeOldViewBox){
+        svgBounds = null;
+    }
 }
 
 function drawMapOnPage() {
@@ -304,6 +313,8 @@ function clampViewBox(vb) {
     if(typeof scheduleRedraw === "function"){
         scheduleRedraw();
     }
+
+    lastViewboxSettings = vb;
 }
 
 function gestureCenter() {

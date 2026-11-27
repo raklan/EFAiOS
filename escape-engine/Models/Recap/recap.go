@@ -11,6 +11,20 @@ import (
 	"time"
 )
 
+const (
+	Stat_TurnsAlive      = "Turns Alive"
+	Stat_TurnsAsHuman    = "Turns as a Human"
+	Stat_TurnsAsAnAlien  = "Turns as an Alien"
+	Stat_TimesAttacking  = "Times Attacking"
+	Stat_TimesAttacked   = "Times Attacked"
+	Stat_RedCardsDrawn   = "Red Cards Drawn"
+	Stat_GreenCardsDrawn = "Green Cards Drawn"
+	Stat_WhiteCardsDrawn = "White Cards Drawn"
+	Stat_ItemsGained     = "Items Gained"
+	Stat_ItemsUsed       = "Items Used"
+	Stat_TimesTargeted   = "Times Targeted by Other Players' Items"
+)
+
 type Recap struct {
 	GameStateId string        `json:"gameStateId"`
 	MapName     string        `json:"mapName"`
@@ -23,6 +37,7 @@ type PlayerRecap struct {
 	PlayerTeam string         `json:"playerTeam"`
 	PlayerRole string         `json:"playerRole"`
 	Turns      map[int]string `json:"turns"`
+	Stats      map[string]int `json:"stats"`
 }
 
 var recapFileMutex = sync.Mutex{}
@@ -95,6 +110,25 @@ func AddDataToRecap(gameStateId string, playerId string, turnNumber int, turnDes
 		} else {
 			recap.Players[indexToAddTo].Turns[turnNumber] = turnDescription
 		}
+
+		SaveRecapToFs(recap)
+	}
+	recapFileMutex.Unlock()
+}
+
+func IncrementStat(gameStateId string, playerId string, statName string) {
+	funcLogPrefix := "==IncrementStat=="
+	recapFileMutex.Lock()
+	recap, err := GetRecapFromFs(gameStateId)
+	if err != nil {
+		LogUtil.LogError(funcLogPrefix, err)
+	}
+
+	if indexToAddTo := slices.IndexFunc(recap.Players, func(p PlayerRecap) bool { return p.PlayerId == playerId }); indexToAddTo != -1 {
+		if _, exists := recap.Players[indexToAddTo].Stats[statName]; !exists {
+			recap.Players[indexToAddTo].Stats[statName] = 0
+		}
+		recap.Players[indexToAddTo].Stats[statName] += 1
 
 		SaveRecapToFs(recap)
 	}

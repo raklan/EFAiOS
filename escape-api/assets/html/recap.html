@@ -37,6 +37,9 @@
                     style="display: none; padding: 10px;">
                     <h4 class="{{ToLowercase .PlayerTeam}}-text">{{.PlayerName}}, the {{.PlayerRole}}
                         {{.PlayerTeam}}</h4>
+                    {{range $statName, $statValue := .Stats}}
+                        <p>{{$statName}}: {{$statValue}}</p>
+                    {{end}}
                     {{range $index, $element := .Turns}}
                         {{if EqualZero $index}}
                         <p onmousemove="turnHover(this)" style="cursor: pointer;"><u>Game Start</u>: {{$element}}</li>
