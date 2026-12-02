@@ -15,14 +15,18 @@
     .alien-button {
         --button-color: var(--alien-color);
     }
+
+    h1,h2,h3,h4,h5,h6{
+        text-decoration: underline;
+    }
 </style>
 <link rel="stylesheet" href="/assets/stylesheets/map.css">
 {{end}}
 
 {{define "body"}}
 <div id="list-container" style="margin: 10px; height: 100%">
-    <h2 style="justify-self: center;">{{.MapName}}</h2>
-    <h4 style="justify-self: center;">{{NumPlayersForRecap .Players}} Players</h4>
+    <h2 style="justify-self: center;">Game <span id="roomCodeDisplay"></span>on {{.MapName}}</h2>
+    <p style="justify-self: center;"><em>{{NumPlayersForRecap .Players}} Players</em></p>
     <div style="display: grid; grid-template-columns: repeat(2, 1fr); height: 100%">
         <div style="display: flex; flex-direction: column;">
             <div id="playerList">
@@ -32,19 +36,21 @@
                 {{end}}
             </div>
             <div id="playerDetails">
-                {{range .Players}}
+                {{range $player := .Players}}
                 <div class="player-details {{ToLowercase .PlayerTeam}}-team" id="{{.PlayerId}}-details"
                     style="display: none; padding: 10px;">
-                    <h4 class="{{ToLowercase .PlayerTeam}}-text">{{.PlayerName}}, the {{.PlayerRole}}
-                        {{.PlayerTeam}}</h4>
-                    {{range $statName, $statValue := .Stats}}
-                        <p>{{$statName}}: {{$statValue}}</p>
+                    <h3 class="{{ToLowercase .PlayerTeam}}-text" style="text-decoration: none;">{{$player.PlayerName}}, the {{$player.PlayerRole}}
+                        {{$player.PlayerTeam}}</h3>
+                    <h4>Game Stats</h4>
+                    {{range $statName := StatsList}}
+                        <p><em>{{ $statName }}</em>: {{ index $player.Stats $statName}}</p>
                     {{end}}
-                    {{range $index, $element := .Turns}}
+                    <h4>Play-By-Play</h4>
+                    {{range $index, $element := $player.Turns}}
                         {{if EqualZero $index}}
-                        <p onmousemove="turnHover(this)" style="cursor: pointer;"><u>Game Start</u>: {{$element}}</li>
+                        <p onmousemove="turnHover(this)" style="cursor: pointer;"><em>Game Start</em>: {{$element}}</li>
                         {{else}}
-                        <p onmousemove="turnHover(this)" style="cursor: pointer;"><u>Turn {{$index}}</u>: {{$element}}</li>
+                        <p onmousemove="turnHover(this)" style="cursor: pointer;"><em>Turn {{$index}}</em>: {{$element}}</li>
                         {{end}}
                     {{end}}
                 </div>
@@ -81,6 +87,7 @@
         createGrid(MAP.rows, MAP.cols, document.getElementById("gridParent"))
         drawMapOnPage();
         document.getElementById('gridParent').style.height = null;
+        document.getElementById('roomCodeDisplay').innerText = `${roomCode} `;
     }
 
     function hexClick() { }

@@ -153,6 +153,7 @@ func DrawCard(gameState *Models.GameState, playerId string) (Models.CardEvent, e
 		gameState.GameMap.Spaces[currentSpace.GetMapKey()].Type == Models.Space_Pod ||
 		gameState.GameMap.Spaces[currentSpace.GetMapKey()].Type == Models.Space_Evacuation {
 		event.Type = Models.Card_NoCard
+		go Recap.IncrementStat(gameState.Id, actingPlayer.Id, Recap.Stat_SafeSectors)
 	} else {
 		drawnCard := *drawRandomCardFromDeck(gameState)
 		event.Card = drawnCard

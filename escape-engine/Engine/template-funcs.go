@@ -48,3 +48,7 @@ func NumPlayers(players []Recap.PlayerRecap) int {
 func EqualZero(num int) bool {
 	return num == 0
 }
+
+func StatsList() []string {
+	return Recap.AllStats
+}

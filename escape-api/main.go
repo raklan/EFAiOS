@@ -89,6 +89,7 @@ func serveHtml(w http.ResponseWriter, r *http.Request) {
 		"NumPlayersForRecap": Engine.NumPlayers,
 		"ToLowercase":        strings.ToLower,
 		"EqualZero":          Engine.EqualZero,
+		"StatsList":          Engine.StatsList,
 	})
 
 	var tmpl *template.Template

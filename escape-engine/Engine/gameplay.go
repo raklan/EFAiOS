@@ -705,7 +705,7 @@ func createInitialRecap(gameState Models.GameState) {
 				PlayerTeam: player.Team,
 				PlayerRole: player.Role,
 				Turns:      map[int]string{},
-				Stats:      map[string]int{},
+				Stats:      Recap.NewStatsMap(),
 			})
 		}
 	}

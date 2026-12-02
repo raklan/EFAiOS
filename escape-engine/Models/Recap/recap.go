@@ -20,10 +20,36 @@ const (
 	Stat_RedCardsDrawn   = "Red Cards Drawn"
 	Stat_GreenCardsDrawn = "Green Cards Drawn"
 	Stat_WhiteCardsDrawn = "White Cards Drawn"
+	Stat_SafeSectors     = "Safe Sectors Entered"
 	Stat_ItemsGained     = "Items Gained"
 	Stat_ItemsUsed       = "Items Used"
 	Stat_TimesTargeted   = "Times Targeted by Other Players' Items"
 )
+
+var AllStats = []string{
+	Stat_TurnsAlive,
+	Stat_TurnsAsHuman,
+	Stat_TurnsAsAnAlien,
+	Stat_TimesAttacking,
+	Stat_TimesAttacked,
+	Stat_RedCardsDrawn,
+	Stat_GreenCardsDrawn,
+	Stat_WhiteCardsDrawn,
+	Stat_SafeSectors,
+	Stat_ItemsGained,
+	Stat_ItemsUsed,
+	Stat_TimesTargeted,
+}
+
+// Used to generate a player's initial stats, ensuring every stat is represented and in the proper order
+func NewStatsMap() map[string]int {
+	toReturn := make(map[string]int, len(AllStats))
+	for _, statName := range AllStats {
+		toReturn[statName] = 0
+	}
+
+	return toReturn
+}
 
 type Recap struct {
 	GameStateId string        `json:"gameStateId"`
