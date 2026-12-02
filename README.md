@@ -37,7 +37,7 @@ I'll probably get it deployed in some fashion (and post the URL in this README w
   ### Recommended/Easiest
   Check out the [Releases Page](https://github.com/raklan/EFAiOS/releases), which is the easiest way to get set up. Every release will have a ZIP folder included called EFAiOS-vX.Y.Z (replace X.Y.Z with the version number) that you can download and extract. There will be a .exe file inside called `efaios.exe` that you can run.
   ### Docker
-  Every release version now has an image pushed to Docker Hub [here](https://hub.docker.com/repository/docker/rak1an/efaios), following the same tagging semantics as this repository. You can pull the latest release via `docker pull rak1an/efaios:latest` or a specific version via `docker pull rak1an/efaios:v[version number]` (for example, `docker pull rak1an/efaios:v1.3.0`). From there, you can run it in a container as desired.
+  Every release version now has an image pushed to Docker Hub [here](https://hub.docker.com/r/rak1an/efaios), following the same tagging semantics as this repository. You can pull the latest release via `docker pull rak1an/efaios:latest` or a specific version via `docker pull rak1an/efaios:v[version number]` (for example, `docker pull rak1an/efaios:v1.3.0`). From there, you can run it in a container as desired.
   
   _Note: Every version prior to v1.1.4 will not include any official maps, since the map files were not officially added to the repository until that release. If you use this method to run any earlier versions, maps will not be included in the image._
   
